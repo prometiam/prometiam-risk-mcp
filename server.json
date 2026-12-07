@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.prometiam/risk-mcp",
   "title": "Prometiam Risk Intelligence",
-  "description": "Company data and KYB API for 54 countries: monitoring, financial statements, insolvency, sanctions",
-  "version": "0.4.94",
+  "description": "Company data and risk API for 50+ countries: registry records, financials, insolvency, sanctions",
+  "version": "0.4.95",
   "websiteUrl": "https://www.prometiam.com/risk-api",
   "remotes": [
     {
@@ -24,7 +24,7 @@
     {
       "registryType": "npm",
       "identifier": "prometiam-risk-mcp",
-      "version": "0.4.94",
+      "version": "0.4.95",
       "transport": {
         "type": "stdio"
       },

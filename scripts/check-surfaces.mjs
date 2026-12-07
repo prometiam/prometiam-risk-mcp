@@ -40,12 +40,10 @@ const REGISTRY_SEARCH = 'com.prometiam'
 // bare 404 "Namespace not found".
 const SMITHERY_NAME = 'prometiam/risk-mcp'
 
-// Every country that must appear, as its code, in the npm description (the origin of most third-party listings). Norway shipped
-// 2026-07-26 and was missing from the registry listing for two days; this catches the next one. server.json and the MCP registry
-// hold 100 characters, room for "<N> countries" only (0.4.55): every surface must state server.json's N.
-const COUNTRIES = ['ES', 'FR', 'IE', 'PL', 'NO', 'FI', 'SE', 'HR', 'BE', 'DK']
-const has = (text, code) => new RegExp(`\\b${code}\\b`).test(text || '')
-const countOf = (text) => (String(text || '').match(/(\d+) countries/) || [])[1] ?? null
+// Every surface must state server.json's "<N> countries" ("50+ countries" counts: the floor of the one product description,
+// marketing/product-description.json, A308 7 Dec 2026). The descriptions no longer list country codes (the docs list every
+// country), so there is no list to go stale; a stale publish shows as npm's description differing from package.json's.
+const countOf = (text) => (String(text || '').match(/(\d+\+?) countries/) || [])[1] ?? null
 
 const problems = []
 const notes = []
@@ -104,14 +102,10 @@ try {
   if ((npm.keywords || []).length < 20) {
     notes.push(`npm package has only ${(npm.keywords || []).length} keywords — these drive npm search discovery`)
   }
-  // The npm description is the ORIGIN of most third-party listings: Glama and Smithery
-  // scrape it. Only server.json and the MCP registry were country-checked, so a stale npm
-  // description propagated outward unnoticed -- on 2026-08-30 both Glama and PulseMCP still
-  // advertised five countries, Norway missing, five weeks after it shipped.
-  for (const c of COUNTRIES) {
-    if (!has(npm.description, c)) {
-      problems.push(`npm description omits ${c} — third-party catalogs scrape this field: "${npm.description}"`)
-    }
+  // The npm description is the ORIGIN of most third-party listings (Glama, PulseMCP scrape it): a
+  // stale one propagated outward unnoticed for five weeks in August 2026.
+  if (npm.description !== local.description) {
+    problems.push(`npm description differs from package.json's — run: npm publish (a new version): "${npm.description}"`)
   }
   if (countOf(npm.description) !== N) problems.push(`npm description says ${countOf(npm.description)} countries, server.json ${N}: "${npm.description}"`)
 } catch (e) {
@@ -128,13 +122,6 @@ try {
   }
   const meta = await getJSON(`https://api.github.com/repos/${MIRROR}`, 'github api')
   if (!meta.description) problems.push('GitHub mirror has no description — it is a search/discovery surface')
-  else {
-    for (const c of COUNTRIES) {
-      if (!has(meta.description, c)) {
-        notes.push(`GitHub mirror description omits ${c}: "${meta.description}"`)
-      }
-    }
-  }
   if (!meta.homepage) problems.push('GitHub mirror has no homepage set')
   if ((meta.topics || []).length < 5) {
     problems.push(`GitHub mirror has only ${(meta.topics || []).length} topics — GitHub topic pages are a discovery channel`)
@@ -228,10 +215,6 @@ try {
     const desc = sm.description || ''
     if (!desc) {
       notes.push(`smithery listing has an empty description (replica may be stale; authoritative copy is api.smithery.ai) — fix with PATCH /servers/${encodeURIComponent(SMITHERY_NAME)}`)
-    } else {
-      for (const c of COUNTRIES) {
-        if (!has(desc, c)) notes.push(`smithery listing omits ${c}`)
-      }
     }
   }
 } catch (e) {
