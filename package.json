@@ -1,6 +1,6 @@
 {
   "name": "prometiam-risk-mcp",
-  "version": "0.4.99",
+  "version": "0.4.100",
   "mcpName": "com.prometiam/risk-mcp",
   "description": "Model Context Protocol server for Prometiam. One company data and risk API for 50+ countries: registry records, financial statements, insolvency notices, sanctions screening and change alerts.",
   "type": "module",

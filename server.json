@@ -3,7 +3,7 @@
   "name": "com.prometiam/risk-mcp",
   "title": "Prometiam Risk Intelligence",
   "description": "Company data and risk API for 50+ countries: registry records, financials, insolvency, sanctions",
-  "version": "0.4.99",
+  "version": "0.4.100",
   "websiteUrl": "https://www.prometiam.com/risk-api",
   "remotes": [
     {
@@ -24,7 +24,7 @@
     {
       "registryType": "npm",
       "identifier": "prometiam-risk-mcp",
-      "version": "0.4.99",
+      "version": "0.4.100",
       "transport": {
         "type": "stdio"
       },
