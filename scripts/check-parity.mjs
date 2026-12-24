@@ -7,6 +7,9 @@
  * in src/tools.ts. This is what stops the MCP server from silently drifting
  * behind the API the way it did before (8 tools for 17 endpoints).
  *
+ * It also fails if a tool does not take a query parameter or body key of its call: zod drops an input the schema does not name, without a word,
+ * so an assistant that sends founded_after would get an unfiltered list. The same if the handler takes them and does not send them.
+ *
  * It also fails if a tool lacks its annotations (title, readOnlyHint, destructiveHint, openWorldHint; idempotentHint on writers), if a handler
  * contradicts them (a DELETE or a changing POST under readOnlyHint: true), or if src/index.ts stops passing them on: directory reviews read them.
  *
@@ -67,13 +70,25 @@ if (undocumented.length) {
 // Tool annotations: stated on every tool, consistent with what its handler does, and passed on by the stdio server.
 const tools = readTools(toolsSrc)
 const wrong = tools.flatMap((t) => annotationProblems(t).map((p) => `${t.name}: ${p}`))
+const SAME_AS = { sanctions_screen_batch: ['items'] } // `names` is the short form of the same list
+const deref = (x) => (x?.$ref ? deref(x.$ref.slice(2).split('/').reduce((o, k) => o[k], openapi)) : x)
+const ops = Object.fromEntries(Object.entries(openapi.paths).map(([p, v]) => [norm(p), v]))
+for (const t of tools) {
+  const op = t.calls[0] && ops[norm(t.calls[0].path)]?.[t.calls[0].method === 'del' ? 'delete' : t.calls[0].method]
+  const body = deref(op?.requestBody?.content?.['application/json']?.schema)?.properties ?? {}
+  const takes = [...(op?.parameters ?? []).map(deref).filter((q) => q.in === 'query').map((q) => q.name), ...Object.keys(body)]
+  if (takes.length && t.calls.some((c) => !c.sends)) wrong.push(`${t.name}: its handler sends none of ${takes.join(', ')}`)
+  const lacks = takes.filter((k) => !t.inputs.includes(k) && !SAME_AS[t.name]?.includes(k))
+  if (lacks.length) wrong.push(`${t.name}: does not take ${lacks.join(', ')} (${t.calls[0].method.toUpperCase()} ${t.calls[0].path} does)`)
+}
 const indexSrc = fs.readFileSync(path.resolve(dir, '../src/index.ts'), 'utf8')
 if (!/title:\s*tool\.annotations\.title/.test(indexSrc) || !/annotations:\s*tool\.annotations/.test(indexSrc)) {
   wrong.push('src/index.ts: registerTool must pass title: tool.annotations.title and annotations: tool.annotations')
 }
 if (wrong.length) {
-  console.error('✗ MCP ANNOTATIONS FAILED:')
+  console.error('✗ MCP TOOLS FAILED (inputs or annotations):')
   for (const w of wrong) console.error('    ' + w)
   process.exit(1)
 }
+console.log(`✓ MCP inputs OK — every tool takes every parameter of its call.`)
 console.log(`✓ MCP annotations OK — all ${tools.length} tools state title, readOnlyHint, destructiveHint and openWorldHint (${tools.filter((t) => !t.annotations.readOnlyHint).length} change the account).`)

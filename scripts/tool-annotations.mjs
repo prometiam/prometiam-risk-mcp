@@ -10,7 +10,7 @@ const KEYS = ['title', 'readOnlyHint', 'destructiveHint', 'idempotentHint', 'ope
 /** The three batch endpoints are POSTs that only read; any other POST or DELETE in a handler changes the account. */
 const READING_POSTS = new Set(['/companies/lookup', '/sanctions/screen', '/insolvency/check'])
 
-/** Every tool of the source: { name, annotations (an object, or null when the one-line literal is missing), calls: [{ method, path }] }. */
+/** Every tool of the source: { name, annotations (an object, or null when the one-line literal is missing), calls: [{ method, path, sends (it gives a second argument) }], inputs: [the keys of its schema] }. */
 export function readTools(src) {
   const text = lf(src)
   const starts = [...text.matchAll(/^ {4}name: '([a-z_]+)',?\s*$/gm)]
@@ -20,8 +20,9 @@ export function readTools(src) {
     const annotations = lit
       ? Object.fromEntries([...lit[1].matchAll(/(\w+):\s*('[^']*'|true|false)/g)].map(([, k, v]) => [k, v === 'true' ? true : v === 'false' ? false : v.slice(1, -1)]))
       : null
-    const calls = [...block.matchAll(/getClient\(\)\.(get|post|del)\(\s*[`'"]([^`'"]+)[`'"]/g)].map(([, method, path]) => ({ method, path: path.replace(/\/+$/, '') }))
-    return { name: m[1], annotations, calls }
+    const calls = [...block.matchAll(/getClient\(\)\.(get|post|del)\(\s*[`'"]([^`'"]+)[`'"]\s*(,)?/g)].map(([, method, path, comma]) => ({ method, path: path.replace(/\/+$/, ''), sends: !!comma }))
+    const inputs = [...block.matchAll(/^ {6}([a-z_]+): (?:z\.|[A-Z]\w+)/gm)].map(([, k]) => k)
+    return { name: m[1], annotations, calls, inputs }
   })
 }
 
