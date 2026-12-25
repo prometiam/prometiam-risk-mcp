@@ -44,7 +44,7 @@
 | `sanctions_screen_batch` | Screen up to 50 names in one call (sanctions scope). Per-item status match / clear / error / timeout with the same hits as `sanctions_screen`. |
 | `insolvency_check` | Check up to 100 counterparties for corporate insolvency notices in one call across FR, DE, GB, AT, CH, NO, FI, US, NL, DK, HR, SE, ES, LV, EE, SG, CZ (US: notices up to 1 December 2026, not updated since); up to 5 notices per item plus latest_filing_date. |
 | `insolvency_record` | One corporate insolvency notice by its id (`GET /records/{id}`, 1 credit), in any of the seventeen markets your key may read; Spanish notices add the BORME label and court details, German ones the notice line. Ids from the earlier Spain-only version no longer apply. |
-| `coverage` | Dataset coverage stats per country (companies, events, freshness). |
+| `coverage` | Dataset coverage stats per country (companies, events, freshness), every country or the one named in `country`. The text of that argument is the guide to every country: its register, what its records hold, their limits and the credit to show. No credits. |
 | `account` | Calling key's plan, rate limits, credits used and left, and scopes. |
 | `monitor_list` | List companies subscribed to ongoing monitoring for this key. |
 | `monitor_get` | One monitored company by ID, with its alert history. |
@@ -54,6 +54,8 @@
 | `procurement_buyer` | Risk profile of a public buyer (the contracting body) in Spain, France or Romania — **beta**. Two calibrated scores: single-bid risk and supplier-insolvency exposure, each with a 1-10 score, a probability and the evidence awards. Never a supplier score. |
 | `procurement_buyers` | List scored public buyers by either score — a portfolio screen, a region view, or a name lookup to find a buyer's id. Beta, ES + FR + RO. |
 | `procurement_relationship` | How dependent a public buyer and one of its five largest suppliers are on each other: awards, value, share, single-bid count, insolvency date. Beta, ES + FR + RO. |
+
+The sanctions answers give the date of each list's last download, `meta.lists_as_of` (in `company_check` it is `data.sanctions.company_name.lists_as_of`): a list that cannot be read stays as last downloaded.
 
 Source: Spain (BORME), France (BODACC), United Kingdom (Companies House), Ireland (CRO), Poland (KRS), Norway (Brønnøysundregistrene / Enhetsregisteret, NLOD), Finland (Kaupparekisteri), Sweden (Bolagsverket), Croatia (Sudski registar), Belgium (KBO/BCE), Denmark (CVR), Estonia (e-Business Register), Slovakia (RPO), Switzerland (Zefix), Latvia (Register of Enterprises), Cyprus (DRCOR), Romania (ONRC), Lithuania (JAR), Canada (Corporations Canada), Australia (ASIC and the ABR), Japan (National Tax Agency), Israel (Corporations Authority), Argentina (Registro Nacional de Sociedades), Brazil (CNPJ), Colombia (RUES), Singapore (ACRA), Taiwan (GCIS), the Czech Republic (public register of the Ministry of Justice, and RES), Germany (LEI-registered entities and energy-market register companies), Ukraine (EDR, Ministry of Justice), Serbia (Business Registers Agency, APR), South Korea (OpenDART, Financial Supervisory Service), Slovenia (Business Register of Slovenia, PRS, AJPES), Ecuador (Superintendencia de Compañías, SCVS, and the Servicio de Rentas Internas, SRI), Chile (Registro de Empresas y Sociedades (RES), Ministerio de Economía, Fomento y Turismo; the companies of the simplified regime of Ley 20.659), and in the United States the New York, Colorado, Connecticut, Pennsylvania, Florida, Iowa, the District of Columbia, Texas and Oregon state registers, the Massachusetts public-record extract of the Corporations Division, SEC EDGAR and GLEIF. Daily updates for Spain, France, Ireland, Poland, Norway, Finland, Belgium, Denmark, Estonia, Slovakia, Switzerland, Latvia, the Czech Republic, Germany and the Netherlands, monthly bulk plus daily delta for the UK, every working day for Croatia, Lithuania, Canada and Japan, weekly for Sweden, Australia and the United States (Massachusetts: only when the Division supplies a newer extract), and monthly for Cyprus, Romania, Singapore, Colombia, Brazil and Argentina, and about every two weeks for Slovenia. Israel is as at 2 November 2026 and Taiwan as at 2 December 2026; their updates are paused. The registers of the other countries are named and credited in the answers (`meta.attribution`). EU data residency.
 
@@ -232,7 +234,7 @@ Per Prometiam tier (returned in every response's `meta.rate_limit`). Every succe
 
 ## Privacy and data residency
 
-- All requests hit the Prometiam Risk Intelligence API in **EU** (AWS eu-central-1, Frankfurt).
+- All requests hit the Prometiam Risk Intelligence API in the **EU** (AWS eu-central-1, Frankfurt); the company data is held on a dedicated server in Germany.
 - The MCP server adds **no telemetry of its own** — it just forwards requests to the API.
 - Officer data is processed under GDPR Article 6(1)(c) (legal obligation of public registries) and 6(1)(f) (legitimate interest in fraud prevention).
 - Mostly read-only. The mutating tools are `monitor_subscribe`, `monitor_stop`, `sanctions_watch` and `sanctions_unwatch` (create or delete a monitoring subscription or a sanctions watchlist entry tied to your key); every other tool is read-only.
